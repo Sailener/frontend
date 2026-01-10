@@ -53,6 +53,8 @@ Users:
 Зберігання токена/ролі: useAuthStore — src/store/authStore.ts
 
 Приклад:
+
+```ts
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
@@ -80,8 +82,20 @@ apiClient.interceptors.response.use(
 );
 
 export default apiClient;
+```
+Створені хуки для сутностей (TanStack Query)
+
+Auth: useLogin — src/features/auth/api.ts
+
+Clients: useClients, useClient, useCreateClient, useUpdateClient, useDeleteClient — src/features/clients/api.ts
+Tariffs: useTariffs, useTariff, useCreateTariff, useUpdateTariff, useDeleteTariff — src/features/tariffs/api.ts
+Subscriptions: useSubscriptions, useSubscription, useCreateSubscription, useUpdateSubscription, useDeleteSubscription — src/features/subscriptions/api.ts
+Devices: useDevices, useDevice, useCreateDevice, useUpdateDevice, useDeleteDevice — src/features/devices/api.ts
+Users: useUsers, useUser, useCreateUser, useUpdateUser, useDeleteUser — src/features/users/api.ts
 
 Приклад:
+
+```ts
 export const useClients = () =>
   useQuery({ queryKey: ['clients'], queryFn: getClients });
 
@@ -104,6 +118,7 @@ export const useCreateClient = () => {
     },
   });
 };
+```
 
 Коментарі щодо особливостей реалізації та відомих проблем
 
