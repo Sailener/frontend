@@ -1,25 +1,112 @@
-# ISP Admin (Vite + React + TanStack Router + React Query)
+# Лабораторно-практична робота №8
+## Full-stack інтеграція: розробка UI на базі професійного бойлерплейту (ISP Admin)
 
-## Requirements
-- Node.js 20+ (recommended: latest LTS)
-- pnpm 9+
+Мета: Пройти повний, реалістичний цикл розробки: від проєктування інтерфейсу до його інтеграції з REST API, використовуючи професійний набір інструментів. Навчитись керувати серверним станом за допомогою TanStack Query, будувати надійні форми з React Hook Form та Zod, та організовувати навігацію за допомогою TanStack Router.
 
-## Setup
-```bash
-pnpm i
-pnpm dev
+Короткий опис
+- Адмін-панель інтернет-провайдера (ISP Admin) з базовим CRUD для сутностей: Clients, Tariffs, Subscriptions, Devices, Users.
+- Авторизація через endpoint /auth/login.
+- UI: форми побудовані на React Hook Form + Zod; запити та кешування — TanStack Query.
+- HTTP-клієнт — Axios з interceptor-ами для додавання токена та обробки 401.
+- Роутинг — TanStack Router (генерація маршрутової карти в `src/routeTree.gen.ts`).
+
+Швидкий старт
+```sh
+pnpm install
+pnpm run dev
+pnpm run build
+pnpm run test
 ```
+Реалізований функціонал (покликання на файли)
 
-## Backend URL
-By default the frontend calls:
-- `http://localhost:3000/api/v1`
+Сторінки та маршрути:
+Логін: LoginPage — src/routes/login.tsx
 
-Override with:
-```bash
-# .env
-VITE_API_URL=http://localhost:3000/api/v1
-```
+Clients:
+Список: src/routes/clients.tsx
+Деталі: src/routes/clients.$id.tsx
+Створення: src/routes/clients.new.tsx
 
-## Notes
-- `src/routeTree.gen.ts` is shipped as a minimal pre-generated file so the project compiles immediately.
-  When you run `pnpm dev`, the TanStack Router Vite plugin will regenerate it from `src/routes/*`.
+Tariffs:
+Список: src/routes/tariffs.tsx
+Деталі: src/routes/tariffs.$id.tsx
+Створення: src/routes/tariffs.new.tsx
+
+Subscriptions:
+Список: src/routes/subscriptions.tsx
+Деталі: src/routes/subscriptions.$id.tsx
+Створення: src/routes/subscriptions.new.tsx
+
+Devices:
+Список: src/routes/devices.tsx
+Деталі: src/routes/devices.$id.tsx
+Створення: src/routes/devices.new.tsx
+
+Users:
+Список: src/routes/users.tsx
+Деталі: src/routes/users.$id.tsx
+Створення: src/routes/users.new.tsx
+
+Ключовий код — 1) Конфігурація Axios
+
+Глобальний клієнт: apiClient — src/lib/axios.ts
+Зберігання токена/ролі: useAuthStore — src/store/authStore.ts
+
+Приклад:
+import axios from 'axios';
+import { useAuthStore } from '../store/authStore';
+
+const apiClient = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+apiClient.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().token;
+  // У проєкті токен підставляється "як є"
+  // (якщо API очікує Bearer — зберігай токен вже з префіксом "Bearer ")
+  if (token) config.headers.Authorization = token;
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    if (error.response?.status === 401) {
+      useAuthStore.getState().logout();
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default apiClient;
+
+Приклад:
+export const useClients = () =>
+  useQuery({ queryKey: ['clients'], queryFn: getClients });
+
+export const useClient = (id: string) =>
+  useQuery({
+    queryKey: ['clients', id],
+    queryFn: () => getClientById(id),
+    enabled: !!id,
+  });
+
+export const useCreateClient = () => {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  return useMutation({
+    mutationFn: createClient,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      navigate({ to: '/clients' });
+    },
+  });
+};
+
+Коментарі щодо особливостей реалізації та відомих проблем
+
+Axios-interceptor використовує Zustand store для доступу до токена через useAuthStore.getState().
+При 401 відбувається logout() (очищення токена/ролі); доступ до сторінок контролюється guard’ами (src/common/guards.ts), які редіректять на /login.
+Генерація роутів: src/routeTree.gen.ts — автогенерований файл TanStack Router (оновлюється генератором, вручну не редагується).
